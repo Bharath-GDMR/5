@@ -156,15 +156,16 @@
 
         // Renderer
         renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         document.body.appendChild(renderer.domElement);
 
         // Controls
         controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
+        controls.dampingFactor = 0.025;
         controls.screenSpacePanning = false;
         controls.maxPolarAngle = Math.PI / 2;
         controls.target.set(0, 30, 0);
@@ -176,8 +177,8 @@
         const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
         mainLight.position.set(50, 80, 50);
         mainLight.castShadow = true;
-        mainLight.shadow.mapSize.width = 2048;
-        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
         mainLight.shadow.camera.left = -100;
         mainLight.shadow.camera.right = 100;
         mainLight.shadow.camera.top = 100;

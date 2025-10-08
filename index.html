@@ -80,6 +80,7 @@
         }
       }
     </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script type="module">
       import * as THREE from "three";
       import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -105,7 +106,38 @@
 
         loadingManager.onLoad = function () {
           loadingScreen.style.display = 'none';
+          playIntroAnimation();
         };
+
+        function playIntroAnimation() {
+          controls.enabled = false; // Disable controls during animation
+
+          const tl = gsap.timeline({
+            onComplete: () => {
+              controls.enabled = true; // Re-enable controls after animation
+            }
+          });
+
+          // Start from top
+          camera.position.set(-20.5, 150, -6);
+          controls.target.set(-20.5, 3, -6);
+
+          tl.to(camera.position, {
+            x: 0,
+            y: 40,
+            z: 120,
+            duration: 2,
+            ease: "power2.inOut"
+          }, 0);
+
+          tl.to(controls.target, {
+            x: 0,
+            y: 30,
+            z: 0,
+            duration: 2,
+            ease: "power2.inOut"
+          }, 0);
+        }
 
         clock = new THREE.Clock();
 
@@ -138,23 +170,36 @@
         controls.target.set(0, 30, 0);
 
         // Lighting
-        const hemisphereLight = new THREE.HemisphereLight(
-          0xffffff,
-          0x444444,
-          0.6
-        );
-        scene.add(hemisphereLight);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-        directionalLight.position.set(5, 10, 7.5);
-        directionalLight.castShadow = true;
-        directionalLight.shadow.camera.top = 50;
-        directionalLight.shadow.camera.bottom = -50;
-        directionalLight.shadow.camera.left = -50;
-        directionalLight.shadow.camera.right = 50;
-        directionalLight.shadow.camera.near = 0.5;
-        directionalLight.shadow.camera.far = 500;
-        scene.add(directionalLight);
+        const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        mainLight.position.set(50, 80, 50);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.camera.left = -100;
+        mainLight.shadow.camera.right = 100;
+        mainLight.shadow.camera.top = 100;
+        mainLight.shadow.camera.bottom = -100;
+        scene.add(mainLight);
+
+        const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+        fillLight.position.set(-50, 40, -50);
+        scene.add(fillLight);
+
+        const backLight = new THREE.DirectionalLight(0xffffff, 0.2);
+        backLight.position.set(0, 50, -80);
+        scene.add(backLight);
+
+        // Ground plane for shadows
+        const groundGeometry = new THREE.PlaneGeometry(200, 200);
+        const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.3 });
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.1;
+        ground.receiveShadow = true;
+        scene.add(ground);
 
         // Base
         const baseGeometry = new THREE.BoxGeometry(63, 3, 33);
@@ -164,7 +209,6 @@
         const base = new THREE.Mesh(baseGeometry, baseMaterial);
         base.position.y = 1.5;
         base.castShadow = true;
-        base.receiveShadow = true;
         scene.add(base);
 
         // Font Loader

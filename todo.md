@@ -1,15 +1,45 @@
-create a three JS scene,
-where there is a base of width - 63", depth 33" & height 3" (solid box) in
-#EB2627 red color,
+something like this ?
 
-on top of the base have a letter "GDMR" written in caps in Century gothic Bold font - width would be 58" this letter will have a depth of 6", this will start from the start of the bottom base - centered to left and right - also in
-#EB2627 red color,
+function setupLights() {
+// Ambient light
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
 
-then there would be a single "5" in same century gothic bold font height of 54" - width around 38" (maintain the aspect ration of the letters, don't skew) this will be in white colour,
+// Main directional light
+const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+mainLight.position.set(50, 80, 50);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.width = 2048;
+mainLight.shadow.mapSize.height = 2048;
+mainLight.shadow.camera.left = -100;
+mainLight.shadow.camera.right = 100;
+mainLight.shadow.camera.top = 100;
+mainLight.shadow.camera.bottom = -100;
+scene.add(mainLight);
 
-on top of 5, have the letter We turn with a width of around 29" and height 5"(maintain aspect ratio) - the measurment can be little different based on the shape the font can take - this also will be in
-#EB2627 red color,
+// Fill light
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+fillLight.position.set(-50, 40, -50);
+scene.add(fillLight);
 
-next to the 5 there would be a avaturn model standing
+// Back light for depth
+const backLight = new THREE.DirectionalLight(0xffffff, 0.2);
+backLight.position.set(0, 50, -80);
+scene.add(backLight);
+}
 
-Make it responsive also clean - in html, css and js (I will load models seperately, if you are not able to find font, I will add seperately) - just provide the placeholder and comment the things to be done in the code
+baseBox = new THREE.Mesh(geometry, material);
+baseBox.position.y = BASE_HEIGHT / 2;
+baseBox.castShadow = true;
+baseBox.receiveShadow = true;
+scene.add(baseBox);
+
+// Ground plane for shadows
+const groundGeometry = new THREE.PlaneGeometry(200, 200);
+const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.3 });
+const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.1;
+ground.receiveShadow = true;
+scene.add(ground);
+}

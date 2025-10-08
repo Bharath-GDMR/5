@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GDMR 5</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      canvas {
+        display: block;
+      }
+
+      #loading-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #f0f0f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2;
+      }
+
+      #loading-container {
+        text-align: center;
+      }
+
+      #loading-container img {
+        width: 100px;
+        height: 100px;
+        margin-bottom: 20px;
+      }
+
+      #progress-bar-container {
+        width: 300px;
+        height: 20px;
+        background-color: #ccc;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      #progress-bar {
+        width: 0;
+        height: 100%;
+        background-color: #eb2627;
+        border-radius: 10px;
+      }
+
+      #progress-text {
+        margin-top: 10px;
+        font-family: 'Century Gothic', sans-serif;
+        font-weight: bold;
+        color: #333;
+      }
+
+      @media (max-width: 600px) {
+        #progress-bar-container {
+          width: 80%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading-screen">
+      <div id="loading-container">
+        <img src="GDMR ICON LOGO.svg" alt="GDMR Logo" />
+        <div id="progress-bar-container">
+          <div id="progress-bar"></div>
+        </div>
+        <div id="progress-text">0%</div>
+      </div>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+      import { FontLoader } from "three/addons/loaders/FontLoader.js";
+      import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+
+      let scene, camera, renderer, controls, mixer, clock;
+
+      function init() {
+        const loadingManager = new THREE.LoadingManager();
+
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const loadingScreen = document.getElementById('loading-screen');
+
+        loadingManager.onProgress = function (url, itemsLoaded, itemsTotal) {
+          const progress = itemsLoaded / itemsTotal;
+          progressBar.style.width = progress * 100 + '%';
+          progressText.textContent = Math.round(progress * 100) + '%';
+        };
+
+        loadingManager.onLoad = function () {
+          loadingScreen.style.display = 'none';
+        };
+
+        clock = new THREE.Clock();
+
+        // Scene
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0.8, 0.8, 0.8);
+
+        // Camera
+        camera = new THREE.PerspectiveCamera(
+          75,
+          window.innerWidth / window.innerHeight,
+          1,
+          2000
+        );
+        camera.position.set(0, 40, 120);
+
+        // Renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // Controls
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.25;
+        controls.screenSpacePanning = false;
+        controls.maxPolarAngle = Math.PI / 2;
+        controls.target.set(0, 30, 0);
+
+        // Lighting
+        const hemisphereLight = new THREE.HemisphereLight(
+          0xffffff,
+          0x444444,
+          0.6
+        );
+        scene.add(hemisphereLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 10, 7.5);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.top = 50;
+        directionalLight.shadow.camera.bottom = -50;
+        directionalLight.shadow.camera.left = -50;
+        directionalLight.shadow.camera.right = 50;
+        directionalLight.shadow.camera.near = 0.5;
+        directionalLight.shadow.camera.far = 500;
+        scene.add(directionalLight);
+
+        // Base
+        const baseGeometry = new THREE.BoxGeometry(63, 3, 33);
+        const baseMaterial = new THREE.MeshStandardMaterial({
+          color: 0xeb2627,
+        });
+        const base = new THREE.Mesh(baseGeometry, baseMaterial);
+        base.position.y = 1.5;
+        base.castShadow = true;
+        base.receiveShadow = true;
+        scene.add(base);
+
+        // Font Loader
+        const fontLoader = new FontLoader(loadingManager);
+        fontLoader.load("Century Gothic_Bold.json", function (font) {
+          const textMaterialRed = new THREE.MeshStandardMaterial({
+            color: 0xeb2627,
+          });
+          const textMaterialWhite = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+          });
+
+          // GDMR text
+          const gdmrGeometry = new TextGeometry("GDMR", {
+            font: font,
+            size: 10,
+            height: 6,
+          });
+          gdmrGeometry.computeBoundingBox();
+          const gdmrWidth =
+            gdmrGeometry.boundingBox.max.x - gdmrGeometry.boundingBox.min.x;
+          const gdmrScale = 58 / gdmrWidth;
+          const gdmr = new THREE.Mesh(gdmrGeometry, textMaterialRed);
+          gdmr.scale.set(gdmrScale, gdmrScale, 1);
+          gdmr.position.set(-31.5, 3, 10);
+          gdmr.castShadow = true;
+          scene.add(gdmr);
+
+          // "5" text
+          const fiveGeometry = new TextGeometry("5", {
+            font: font,
+            size: 54,
+            height: 6,
+          });
+          const five = new THREE.Mesh(fiveGeometry, textMaterialWhite);
+          five.position.set(-10, 3, -15);
+          five.castShadow = true;
+          scene.add(five);
+
+          // "We turn" text
+          const weTurnGeometry = new TextGeometry("WE TURN", {
+            font: font,
+            size: 3.5,
+            height: 1.5,
+          });
+          weTurnGeometry.computeBoundingBox();
+          const weTurnWidth =
+            weTurnGeometry.boundingBox.max.x - weTurnGeometry.boundingBox.min.x;
+          const weTurnScale = 29 / weTurnWidth;
+          const weTurn = new THREE.Mesh(weTurnGeometry, textMaterialRed);
+          weTurn.scale.set(weTurnScale, weTurnScale, 1);
+          weTurn.position.set(-0, 57, -12);
+          weTurn.castShadow = true;
+          scene.add(weTurn);
+        });
+
+        // Avatar Model
+        const gltfLoader = new GLTFLoader(loadingManager);
+        gltfLoader.load(
+          "akhil.glb",
+          function (gltf) {
+            const model = gltf.scene;
+            // Scale the model to 5'4" (64 inches)
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 64 / size.y;
+            model.scale.set(scale, scale, scale);
+            model.position.set(-20.5, 3, -6);
+            model.traverse(function (child) {
+              if (child.isMesh) {
+                child.castShadow = true;
+              }
+            });
+            scene.add(model);
+
+            // Load animation
+            const fbxLoader = new FBXLoader(loadingManager);
+            fbxLoader.load("Arm Stretching.fbx", function (fbx) {
+              mixer = new THREE.AnimationMixer(model);
+              const action = mixer.clipAction(fbx.animations[0]);
+              action.setLoop(THREE.LoopRepeat);
+              action.play();
+            });
+          },
+          undefined,
+          function (error) {
+            console.error("An error happened while loading the model:", error);
+            // Placeholder for avatar
+            const avatarPlaceholder = new THREE.Mesh(
+              new THREE.CylinderGeometry(5, 5, 64, 32),
+              new THREE.MeshStandardMaterial({ color: 0xcccccc })
+            );
+            avatarPlaceholder.position.set(-25.5, 35, -2); // Position next to the "5"
+            avatarPlaceholder.castShadow = true;
+            avatarPlaceholder.receiveShadow = true;
+            scene.add(avatarPlaceholder);
+          }
+        );
+
+        // Handle window resize
+        window.addEventListener("resize", onWindowResize, false);
+
+        animate();
+      }
+
+      function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const delta = clock.getDelta();
+        if (mixer) mixer.update(delta);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      init();
+    </script>
+  </body>
+</html>

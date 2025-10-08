@@ -115,7 +115,7 @@
 
         // Camera
         camera = new THREE.PerspectiveCamera(
-          80,
+          75,
           window.innerWidth / window.innerHeight,
           0.1,
           2000
@@ -123,7 +123,7 @@
         camera.position.set(0, 40, 120);
 
         // Renderer
-        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -236,6 +236,10 @@
             model.traverse(function (child) {
               if (child.isMesh) {
                 child.castShadow = true;
+                if (child.name.includes("hair")) {
+                  child.frustumCulled = false;
+                  child.renderOrder = 1;
+                }
               }
             });
             scene.add(model);

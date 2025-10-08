@@ -55,12 +55,10 @@
 
       #progress-text {
         margin-top: 10px;
-        font-family: 'Century Gothic', sans-serif;
+        font-family: "Century Gothic", sans-serif;
         font-weight: bold;
         color: #333;
       }
-
-
     </style>
   </head>
   <body>
@@ -95,18 +93,18 @@
       function init() {
         const loadingManager = new THREE.LoadingManager();
 
-        const progressBar = document.getElementById('progress-bar');
-        const progressText = document.getElementById('progress-text');
-        const loadingScreen = document.getElementById('loading-screen');
+        const progressBar = document.getElementById("progress-bar");
+        const progressText = document.getElementById("progress-text");
+        const loadingScreen = document.getElementById("loading-screen");
 
         loadingManager.onProgress = function (url, itemsLoaded, itemsTotal) {
           const progress = itemsLoaded / itemsTotal;
-          progressBar.style.width = progress * 100 + '%';
-          progressText.textContent = Math.round(progress * 100) + '%';
+          progressBar.style.width = progress * 100 + "%";
+          progressText.textContent = Math.round(progress * 100) + "%";
         };
 
         loadingManager.onLoad = function () {
-          loadingScreen.style.display = 'none';
+          loadingScreen.style.display = "none";
           playIntroAnimation();
         };
 
@@ -116,28 +114,36 @@
           const tl = gsap.timeline({
             onComplete: () => {
               controls.enabled = true; // Re-enable controls after animation
-            }
+            },
           });
 
           // Start from top
           camera.position.set(-20.5, 150, -6);
           controls.target.set(-20.5, 3, -6);
 
-          tl.to(camera.position, {
-            x: 0,
-            y: 40,
-            z: 120,
-            duration: 2,
-            ease: "power2.inOut"
-          }, 0);
+          tl.to(
+            camera.position,
+            {
+              x: 0,
+              y: 40,
+              z: 120,
+              duration: 2,
+              ease: "power2.inOut",
+            },
+            0
+          );
 
-          tl.to(controls.target, {
-            x: 0,
-            y: 30,
-            z: 0,
-            duration: 2,
-            ease: "power2.inOut"
-          }, 0);
+          tl.to(
+            controls.target,
+            {
+              x: 0,
+              y: 30,
+              z: 0,
+              duration: 2,
+              ease: "power2.inOut",
+            },
+            0
+          );
         }
 
         clock = new THREE.Clock();
@@ -156,7 +162,10 @@
         camera.position.set(0, 40, 120);
 
         // Renderer
-        renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          logarithmicDepthBuffer: false,
+        });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
@@ -313,6 +322,75 @@
             scene.add(avatarPlaceholder);
           }
         );
+
+        // Printer 1
+        gltfLoader.load(
+          "printer1.glb",
+          function (gltf) {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 40 / size.y;
+            model.scale.set(scale, scale, scale);
+            model.position.set(-70, 0, 0);
+            model.traverse(function (child) {
+              if (child.isMesh) {
+                child.castShadow = true;
+              }
+            });
+            scene.add(model);
+          },
+          undefined,
+          function (error) {
+            console.error("An error happened while loading printer1:", error);
+          }
+        );
+
+        // Printer 2
+        gltfLoader.load(
+          "printer2.glb",
+          function (gltf) {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 30 / size.y;
+            model.scale.set(scale, scale, scale);
+            model.position.set(70, 15, 0);
+            model.traverse(function (child) {
+              if (child.isMesh) {
+                child.castShadow = true;
+              }
+            });
+            scene.add(model);
+          },
+          undefined,
+          function (error) {
+            console.error("An error happened while loading printer2:", error);
+          }
+        );
+
+        // Canon Printer
+        // gltfLoader.load(
+        //   "canon.glb",
+        //   function (gltf) {
+        //     const model = gltf.scene;
+        //     const box = new THREE.Box3().setFromObject(model);
+        //     const size = box.getSize(new THREE.Vector3());
+        //     const scale = 30 / size.y;
+        //     model.scale.set(scale, scale, scale);
+        //     model.position.set(0, 0, -30);
+        //     model.traverse(function (child) {
+        //       if (child.isMesh) {
+        //         child.castShadow = true;
+        //       }
+        //     });
+        //     scene.add(model);
+        //   },
+        //   undefined,
+        //   function (error) {
+        //     console.error("An error happened while loading canon printer:", error);
+        //   }
+        // );
 
         // Handle window resize
         window.addEventListener("resize", onWindowResize, false);

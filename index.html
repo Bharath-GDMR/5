@@ -87,8 +87,9 @@
       import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
       import { FontLoader } from "three/addons/loaders/FontLoader.js";
       import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+      import { DragControls } from "three/addons/controls/DragControls.js";
 
-      let scene, camera, renderer, controls, mixer, clock;
+      let scene, camera, renderer, controls, mixer, clock, dragControls;
 
       function init() {
         const loadingManager = new THREE.LoadingManager();
@@ -212,15 +213,16 @@
         ground.receiveShadow = true;
         scene.add(ground);
 
-        // Base
-        const baseGeometry = new THREE.BoxGeometry(63, 3, 33);
-        const baseMaterial = new THREE.MeshStandardMaterial({
-          color: 0xeb2627,
+        // Black Carpet
+        const carpetGeometry = new THREE.PlaneGeometry(120, 120);
+        const carpetMaterial = new THREE.MeshStandardMaterial({
+          color: 0x000000,
         });
-        const base = new THREE.Mesh(baseGeometry, baseMaterial);
-        base.position.y = 1.5;
-        base.castShadow = true;
-        scene.add(base);
+        const carpet = new THREE.Mesh(carpetGeometry, carpetMaterial);
+        carpet.rotation.x = -Math.PI / 2;
+        carpet.position.y = 0;
+        carpet.receiveShadow = true;
+        scene.add(carpet);
 
         // Font Loader
         const fontLoader = new FontLoader(loadingManager);
@@ -244,9 +246,31 @@
           const gdmrScale = 58 / gdmrWidth;
           const gdmr = new THREE.Mesh(gdmrGeometry, textMaterialRed);
           gdmr.scale.set(gdmrScale, gdmrScale, 1);
-          gdmr.position.set(-31.5, 3, 10);
+          gdmr.position.set(-31.5, 0, 20);
           gdmr.castShadow = true;
           scene.add(gdmr);
+
+          // Draggable GDMR text
+          const draggableObjects = [gdmr];
+          dragControls = new DragControls(
+            draggableObjects,
+            camera,
+            renderer.domElement
+          );
+
+          dragControls.addEventListener("dragstart", function (event) {
+            controls.enabled = false;
+            event.object.material.emissive.set(0xaaaaaa);
+          });
+
+          dragControls.addEventListener("drag", function (event) {
+            event.object.position.y = 0; // lock y position
+          });
+
+          dragControls.addEventListener("dragend", function (event) {
+            controls.enabled = true;
+            event.object.material.emissive.set(0x000000);
+          });
 
           // "5" text
           const fiveGeometry = new TextGeometry("5", {
@@ -255,7 +279,7 @@
             height: 6,
           });
           const five = new THREE.Mesh(fiveGeometry, textMaterialWhite);
-          five.position.set(-10, 3, -15);
+          five.position.set(-10, 0, -15);
           five.castShadow = true;
           scene.add(five);
 
@@ -271,7 +295,7 @@
           const weTurnScale = 29 / weTurnWidth;
           const weTurn = new THREE.Mesh(weTurnGeometry, textMaterialRed);
           weTurn.scale.set(weTurnScale, weTurnScale, 1);
-          weTurn.position.set(-0, 57, -12);
+          weTurn.position.set(0, 54, -12);
           weTurn.castShadow = true;
           scene.add(weTurn);
         });
@@ -287,7 +311,7 @@
             const size = box.getSize(new THREE.Vector3());
             const scale = 64 / size.y;
             model.scale.set(scale, scale, scale);
-            model.position.set(-20.5, 3, -6);
+            model.position.set(-20.5, 0, -6);
             model.traverse(function (child) {
               if (child.isMesh) {
                 child.castShadow = true;
@@ -355,7 +379,7 @@
             const size = box.getSize(new THREE.Vector3());
             const scale = 30 / size.y;
             model.scale.set(scale, scale, scale);
-            model.position.set(70, 15, 0);
+            model.position.set(75, 15, 0);
             model.traverse(function (child) {
               if (child.isMesh) {
                 child.castShadow = true;

@@ -59,9 +59,29 @@
         font-weight: bold;
         color: #333;
       }
+
+      #deferred-progress-bar-container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 20px;
+        background-color: transparent;
+        z-index: 3;
+        display: none;
+      }
+
+      #deferred-progress-bar {
+        width: 0;
+        height: 100%;
+        background-color: #eb2627;
+      }
     </style>
   </head>
   <body>
+    <div id="deferred-progress-bar-container">
+      <div id="deferred-progress-bar"></div>
+    </div>
     <div id="loading-screen">
       <div id="loading-container">
         <img src="GDMR ICON LOGO.svg" alt="GDMR Logo" />
@@ -107,6 +127,7 @@
         loadingManager.onLoad = function () {
           loadingScreen.style.display = "none";
           playIntroAnimation();
+          loadModels();
         };
 
         function playIntroAnimation() {
@@ -362,8 +383,56 @@
           scene.add(weTurn);
         });
 
+        // Handle window resize
+        window.addEventListener("resize", onWindowResize, false);
+
+        animate();
+      }
+
+      function loadModels() {
+        const deferredProgressBarContainer = document.getElementById(
+          "deferred-progress-bar-container"
+        );
+        const deferredProgressBar = document.getElementById(
+          "deferred-progress-bar"
+        );
+
+        const deferredLoadingManager = new THREE.LoadingManager();
+
+        deferredLoadingManager.onStart = function (
+          url,
+          itemsLoaded,
+          itemsTotal
+        ) {
+          deferredProgressBarContainer.style.display = "block";
+        };
+
+        deferredLoadingManager.onProgress = function (
+          url,
+          itemsLoaded,
+          itemsTotal
+        ) {
+          const progress = itemsLoaded / itemsTotal;
+          deferredProgressBar.style.width = progress * 100 + "%";
+        };
+
+        deferredLoadingManager.onLoad = function () {
+          setTimeout(function () {
+            deferredProgressBarContainer.style.display = "none";
+          }, 500);
+        };
+
+        deferredLoadingManager.onError = function (url) {
+          console.error("There was an error loading " + url);
+          setTimeout(function () {
+            deferredProgressBarContainer.style.display = "none";
+          }, 500);
+        };
+
+        const gltfLoader = new GLTFLoader(deferredLoadingManager);
+        const fbxLoader = new FBXLoader(deferredLoadingManager);
+
         // Avatar Model
-        const gltfLoader = new GLTFLoader(loadingManager);
         gltfLoader.load(
           "akhil.glb",
           function (gltf) {
@@ -386,7 +455,6 @@
             scene.add(model);
 
             // Load animation
-            const fbxLoader = new FBXLoader(loadingManager);
             fbxLoader.load("Arm Stretching.fbx", function (fbx) {
               const mixer = new THREE.AnimationMixer(model);
               mixers.push(mixer);
@@ -433,7 +501,6 @@
             scene.add(model);
 
             // Load animation
-            const fbxLoader = new FBXLoader(loadingManager);
             fbxLoader.load("Arm Stretching.fbx", function (fbx) {
               const mixer = new THREE.AnimationMixer(model);
               mixers.push(mixer);
@@ -505,34 +572,6 @@
             console.error("An error happened while loading printer2:", error);
           }
         );
-
-        // Canon Printer
-        // gltfLoader.load(
-        //   "canon.glb",
-        //   function (gltf) {
-        //     const model = gltf.scene;
-        //     const box = new THREE.Box3().setFromObject(model);
-        //     const size = box.getSize(new THREE.Vector3());
-        //     const scale = 30 / size.y;
-        //     model.scale.set(scale, scale, scale);
-        //     model.position.set(0, 0, -30);
-        //     model.traverse(function (child) {
-        //       if (child.isMesh) {
-        //         child.castShadow = true;
-        //       }
-        //     });
-        //     scene.add(model);
-        //   },
-        //   undefined,
-        //   function (error) {
-        //     console.error("An error happened while loading canon printer:", error);
-        //   }
-        // );
-
-        // Handle window resize
-        window.addEventListener("resize", onWindowResize, false);
-
-        animate();
       }
 
       function onWindowResize() {

@@ -89,7 +89,7 @@
       import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
       import { DragControls } from "three/addons/controls/DragControls.js";
 
-      let scene, camera, renderer, controls, mixer, clock, dragControls;
+      let scene, camera, renderer, controls, mixers, clock, dragControls;
 
       function init() {
         const loadingManager = new THREE.LoadingManager();
@@ -148,6 +148,7 @@
         }
 
         clock = new THREE.Clock();
+        mixers = [];
 
         // Scene
         scene = new THREE.Scene();
@@ -180,6 +181,67 @@
         controls.screenSpacePanning = false;
         controls.maxPolarAngle = Math.PI / 2;
         controls.target.set(0, 30, 0);
+
+        // Keyboard controls for camera rotation and fullscreen
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen();
+            } else {
+              if (document.exitFullscreen) {
+                document.exitFullscreen();
+              }
+            }
+            return;
+          }
+
+          const rotationSpeed = 0.05;
+          const offset = camera.position.clone().sub(controls.target);
+          let angle = 0;
+          let axis = new THREE.Vector3();
+
+          switch (event.key) {
+            case "ArrowRight":
+              angle = rotationSpeed;
+              axis.set(0, 1, 0);
+              offset.applyAxisAngle(axis, angle);
+              break;
+            case "ArrowLeft":
+              angle = -rotationSpeed;
+              axis.set(0, 1, 0);
+              offset.applyAxisAngle(axis, angle);
+              break;
+            case "ArrowDown":
+              {
+                angle = rotationSpeed;
+                axis
+                  .crossVectors(new THREE.Vector3(0, 1, 0), offset)
+                  .normalize();
+                const newOffset = offset.clone().applyAxisAngle(axis, angle);
+                if (newOffset.y >= 0) {
+                  offset.copy(newOffset);
+                }
+              }
+              break;
+            case "ArrowUp":
+              {
+                angle = -rotationSpeed;
+                axis
+                  .crossVectors(new THREE.Vector3(0, 1, 0), offset)
+                  .normalize();
+                const newOffset = offset.clone().applyAxisAngle(axis, angle);
+                if (newOffset.y >= 0) {
+                  offset.copy(newOffset);
+                }
+              }
+              break;
+            default:
+              return;
+          }
+
+          camera.position.copy(controls.target).add(offset);
+          controls.update();
+        });
 
         // Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -326,7 +388,8 @@
             // Load animation
             const fbxLoader = new FBXLoader(loadingManager);
             fbxLoader.load("Arm Stretching.fbx", function (fbx) {
-              mixer = new THREE.AnimationMixer(model);
+              const mixer = new THREE.AnimationMixer(model);
+              mixers.push(mixer);
               const action = mixer.clipAction(fbx.animations[0]);
               action.setLoop(THREE.LoopRepeat);
               action.play();
@@ -341,6 +404,56 @@
               new THREE.MeshStandardMaterial({ color: 0xcccccc })
             );
             avatarPlaceholder.position.set(-25.5, 35, -2); // Position next to the "5"
+            avatarPlaceholder.castShadow = true;
+            avatarPlaceholder.receiveShadow = true;
+            scene.add(avatarPlaceholder);
+          }
+        );
+
+        // Sai Avatar Model
+        gltfLoader.load(
+          "sai.glb",
+          function (gltf) {
+            const model = gltf.scene;
+            // Scale the model to 4'10" (58 inches)
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 58 / size.y;
+            model.scale.set(scale, scale, scale);
+            model.position.set(35, 0, 10);
+            model.traverse(function (child) {
+              if (child.isMesh) {
+                child.castShadow = true;
+                if (child.name.includes("hair")) {
+                  child.frustumCulled = false;
+                  child.renderOrder = 1;
+                }
+              }
+            });
+            scene.add(model);
+
+            // Load animation
+            const fbxLoader = new FBXLoader(loadingManager);
+            fbxLoader.load("Arm Stretching.fbx", function (fbx) {
+              const mixer = new THREE.AnimationMixer(model);
+              mixers.push(mixer);
+              const action = mixer.clipAction(fbx.animations[0]);
+              action.setLoop(THREE.LoopRepeat);
+              action.play();
+            });
+          },
+          undefined,
+          function (error) {
+            console.error(
+              "An error happened while loading the sai model:",
+              error
+            );
+            // Placeholder for avatar
+            const avatarPlaceholder = new THREE.Mesh(
+              new THREE.CylinderGeometry(5, 5, 64, 32),
+              new THREE.MeshStandardMaterial({ color: 0xcccccc })
+            );
+            avatarPlaceholder.position.set(25.5, 35, -2);
             avatarPlaceholder.castShadow = true;
             avatarPlaceholder.receiveShadow = true;
             scene.add(avatarPlaceholder);
@@ -431,7 +544,11 @@
       function animate() {
         requestAnimationFrame(animate);
         const delta = clock.getDelta();
-        if (mixer) mixer.update(delta);
+        if (mixers) {
+          mixers.forEach(function (mixer) {
+            mixer.update(delta);
+          });
+        }
         controls.update();
         renderer.render(scene, camera);
       }

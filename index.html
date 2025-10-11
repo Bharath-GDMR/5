@@ -432,6 +432,52 @@
         const gltfLoader = new GLTFLoader(deferredLoadingManager);
         const fbxLoader = new FBXLoader(deferredLoadingManager);
 
+        // Prithivi Avatar Model
+        gltfLoader.load(
+          "prithivi.glb",
+          function (gltf) {
+            const model = gltf.scene;
+            // Scale the model to 5'4" (64 inches)
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 64 / size.y;
+            model.scale.set(scale, scale, scale);
+            model.position.set(-40.5, 0, 10);
+            model.traverse(function (child) {
+              if (child.isMesh) {
+                child.castShadow = true;
+                if (child.name.includes("hair")) {
+                  child.frustumCulled = false;
+                  child.renderOrder = 1;
+                }
+              }
+            });
+            scene.add(model);
+
+            // Load animation
+            fbxLoader.load("Arm Stretching.fbx", function (fbx) {
+              const mixer = new THREE.AnimationMixer(model);
+              mixers.push(mixer);
+              const action = mixer.clipAction(fbx.animations[0]);
+              action.setLoop(THREE.LoopRepeat);
+              action.play();
+            });
+          },
+          undefined,
+          function (error) {
+            console.error("An error happened while loading the prithivi model:", error);
+            // Placeholder for avatar
+            const avatarPlaceholder = new THREE.Mesh(
+              new THREE.CylinderGeometry(5, 5, 64, 32),
+              new THREE.MeshStandardMaterial({ color: 0xcccccc })
+            );
+            avatarPlaceholder.position.set(-40.5, 32, -6);
+            avatarPlaceholder.castShadow = true;
+            avatarPlaceholder.receiveShadow = true;
+            scene.add(avatarPlaceholder);
+          }
+        );
+
         // Avatar Model
         gltfLoader.load(
           "akhil.glb",
